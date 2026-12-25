@@ -27,7 +27,13 @@ For the included examples, `node_metadata[i]` is aligned to `node_scores[i]` and
 
 ## More inputs and original graph generation
 
-The separate local archive `devign-ggnn-xai-assets.zip` unpacks into `assets/` under this directory. It contains all 2,216 original test graphs, the three original Word2Vec files, two reference C functions, and the legacy Joern parser jars. For the full test file, use e.g. `python explain.py --graphs assets/graphs/test_GGNNinput.json.gz --index 3 --output explanation-full.json`. Reading a high index streams through earlier graphs.
+Download the optional archive from **Releases ? v1.0.0 ? devign-ggnn-xai-assets.zip** using a GitHub account with read access, or use the copy provided with the standalone ZIP. Save it in the root of the checkout. Run the following command to verify SHA-256 and unpack the archive. To use a different download folder, pass the path to the ZIP as an argument.
+
+```sh
+python install_assets.py
+```
+
+The companion archive `devign-ggnn-xai-assets.zip` unpacks into `assets/` under this directory. It contains all 2,216 original test graphs, the three original Word2Vec files, two reference C functions, and the legacy Joern parser jars. For the full test file, use e.g. `python explain.py --graphs assets/graphs/test_GGNNinput.json.gz --index 3 --output explanation-full.json`. Reading a high index streams through earlier graphs.
 
 To process C functions, install Java 8, install the extra dependencies and use the bundled legacy Joern runtime or a compatible build from [the upstream source](https://github.com/VulDetProject/ReVeal/tree/ca31b783384b4cdb09b69950e48f79fa0748ef1d/code-slicer/joern). The following example expects a new work directory. For a new function, put its C file into `work/sample/raw_code/` before parsing. The label is only metadata for inference.
 

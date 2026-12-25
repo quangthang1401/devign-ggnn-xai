@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 .venv/
 assets/
+devign-ggnn-xai-assets.zip
 work/
 runs/
 explanation*.json
