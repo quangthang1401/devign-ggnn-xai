@@ -1,0 +1,1 @@
+{"input_functions": 27198, "graph_counts": {"train": 17671, "valid": 2179, "test": 2216}, "class_counts": {"train": {"0": 9768, "1": 7903}, "valid": {"0": 1205, "1": 974}, "test": {"0": 1197, "1": 1019}}, "skipped": 5132, "skipped_reasons": {"empty, edgeless or >=500 nodes": 5131, "Joern parser exception": 1}, "unknown_node_types": {}}

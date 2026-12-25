@@ -1,0 +1,4 @@
+*.pt binary
+*.py -text
+*.json -text
+*.md text eol=lf

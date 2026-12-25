@@ -1,0 +1,14 @@
+{
+  "IS_AST_PARENT": 1,
+  "IS_CLASS_OF": 2,
+  "FLOWS_TO": 3,
+  "DEF": 4,
+  "USE": 5,
+  "REACHES": 6,
+  "CONTROLS": 7,
+  "DECLARES": 8,
+  "DOM": 9,
+  "POST_DOM": 10,
+  "IS_FUNCTION_OF_AST": 11,
+  "IS_FUNCTION_OF_CFG": 12
+}

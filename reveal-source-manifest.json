@@ -1,0 +1,12 @@
+{
+  "dataset": "Devign FFmpeg/QEMU (CodeXGLUE function.json)",
+  "source": "https://raw.githubusercontent.com/madlag/CodeXGLUE/43a3ddd4e7a4d5190c118b4948c47b333d31c3a2/Code-Code/Defect-detection/dataset/function.json",
+  "source_sha256": "0a3b2d561dc6280e53795886ede727d0045c016d083905ba3e9ce384a7eab246",
+  "seed": 1000,
+  "split_counts": {
+    "train": 21758,
+    "valid": 2720,
+    "test": 2720
+  },
+  "conflicting_labels": "drop"
+}
