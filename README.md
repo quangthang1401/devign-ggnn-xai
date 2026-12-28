@@ -143,3 +143,37 @@ python backbone/train_bigvul_joern_rgcn.py \
 
 ## 6. Sẵn sàng cho giai đoạn GraphXAI tiếp theo
 Checkpoint `results_v56a_rgcn/rgcn_joern_backbone.pt` (5.7 MB) lưu đầy đủ `model_state_dict` và `config` (`in_dim=792`, `hidden_dim=256`, `num_relations=4`, `num_layers=3`). Lớp `WeightedRGCNLayer` hỗ trợ tham số `edge_weight` liên tục và khả vi 100%, tương thích trực tiếp với **Grad-CAM, DeepLIFT, GNNExplainer, và PGExplainer** để chấm **Fidelity+, Fidelity−, Sparsity** và **Top-K Line Accuracy** trên `flaw_lines`.
+
+---
+
+## GraphXAI Evaluation (6 Published Methods on Frozen Weighted R-GCN (`v5.6a v3`))
+
+Toàn bộ trọng số backbone được **khóa cứng 100%** (`eval()`, `requires_grad = False`) và đánh giá với **6 phương pháp GraphXAI chuẩn bài báo gốc** (+ mốc nền `Random`) trên tập các hàm Test **True Positive** (`y = 1`, `p ≥ 0.5`) có ground-truth `flaw_lines` trong đồ thị Joern:
+
+- **4 phương pháp nền tảng (2017–2020):** `Grad-CAM` *(CVPR 2019)*, `DeepLIFT` *(ICML 2017, mốc trung bình benign)*, `GNNExplainer` *(NeurIPS 2019)*, `PGExplainer` *(NeurIPS 2020)*.
+- **2 phương pháp mới (2024):** `EIG-Search` *(ICML 2024)*, `CFExplainer` *(ISSTA 2024 — công bố trên BigVul)*.
+
+### Kết quả chi tiết trên Weighted R-GCN (`v5.6a v3`) (`N = 294` hàm TP có `flaw_lines`)
+
+| Phương pháp | Top-1 | Top-3 | Top-5 | Top-10 | Rec@5 | IFA Mean *(↓)* | IFA Med *(↓)* | Fid+ *(↑)* | Fid- *(↓)* | ΔFid *(↑)* | Sparsity *(↑)* | ms/hàm | Flip % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Random** | 12.6% | 29.2% | 41.8% | 58.8% | 25.1% | 16.40 | 6.0 | 0.008 | 0.003 | 0.005 | 0.794 | 0.1 | — |
+| **Grad-CAM** | 5.8% | 22.4% | 32.6% | 49.7% | 18.4% | 21.53 | 10.0 | -0.006 | 0.017 | -0.022 | 0.794 | 12.5 | — |
+| **DeepLIFT** | 4.4% | 19.7% | 33.7% | 53.7% | 19.8% | 18.40 | 8.5 | 0.003 | 0.005 | -0.002 | 0.794 | 236.6 | — |
+| **GNNExplainer** | 6.1% | 25.5% | 35.4% | 54.8% | 19.9% | 20.41 | 7.5 | 0.052 | -0.051 | 0.103 | 0.794 | 3333.3 | — |
+| **PGExplainer** | 8.2% | 28.2% | 39.1% | 55.1% | 22.1% | 19.84 | 8.0 | 0.045 | -0.041 | 0.085 | 0.794 | 6.6 | — |
+| **EIG-Search** | 5.4% | 22.4% | 37.8% | 56.8% | 22.9% | 16.57 | 8.0 | 0.269 | -0.070 | 0.338 | 0.514 | 498.8 | — |
+| **CFExplainer** | 10.2% | 24.1% | 37.4% | 55.8% | 24.4% | 17.67 | 8.0 | 0.116 | 0.039 | 0.077 | 0.897 | 4100.2 | 19.1% |
+
+> **Tập giao chung (`N = 220` hàm TP mà cả 3 mô hình R-GCN, R-GATv2, GGNN cùng dự đoán đúng):** EIG-Search đạt `Fid+ = 0.213` / `ΔFid = 0.262`; CFExplainer đạt `Sparsity = 0.905` / `IFA = 17.57`.
+
+### Kết luận XAI cho Weighted R-GCN (`v5.6a v3`)
+
+**Nhận xét nổi bật (Nhóm phương pháp XAI 2024 vs Nền tảng 2017–2020):** Trên backbone khóa cứng **Weighted R-GCN (`v5.6a v3`)**, nhóm phương pháp mới năm 2024 vượt trội rõ rệt về độ trung thực và độ gọn: **EIG-Search (ICML 2024)** đạt độ trung thực cao nhất (`Fid+ = 0.269`, `Fid- = -0.070`, `ΔFid = 0.338`), không phụ thuộc seed và chạy nhanh gấp ~7–8 lần GNNExplainer/CFExplainer (`498.8 ms/hàm`); trong khi **CFExplainer (ISSTA 2024)** tạo lời giải thích gọn nhất (`Sparsity = 0.897`, chỉ chọn ~10% cạnh) cùng `Top-1 = 10.2%` và `Recall@5 = 24.4%` cao nhất trong 6 phương pháp.
+
+### Biểu đồ & Tệp kết quả GraphXAI
+- Mã nguồn thực thi chuẩn bài báo: [`xai/run_6xai_benchmark.py`](xai/run_6xai_benchmark.py)
+- Bảng số liệu chi tiết: [`xai/xai_summary_rgcn.csv`](xai/xai_summary_rgcn.csv) và [`xai/xai_results_rgcn.json`](xai/xai_results_rgcn.json)
+
+![Line Localization Comparison](xai/xai_comparison_localization.png)
+![Graph Faithfulness Comparison](xai/xai_comparison_faithfulness.png)
