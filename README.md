@@ -96,3 +96,37 @@ python backbone/train_bigvul_joern_ggnn.py   --joern-path path/to/bigvul_joern_l
 ```
 
 Hoặc mở trực tiếp notebook sạch **`backbone/bigvul_joern_ggnn_readable.ipynb`** (không dùng base64) trên Kaggle GPU / Colab / VS Code.
+
+---
+
+## GraphXAI Evaluation (6 Published Methods on Frozen Weighted GGNN (`v5.6d`))
+
+Toàn bộ trọng số backbone được **khóa cứng 100%** (`eval()`, `requires_grad = False`) và đánh giá với **6 phương pháp GraphXAI chuẩn bài báo gốc** (+ mốc nền `Random`) trên tập các hàm Test **True Positive** (`y = 1`, `p ≥ 0.5`) có ground-truth `flaw_lines` trong đồ thị Joern:
+
+- **4 phương pháp nền tảng (2017–2020):** `Grad-CAM` *(CVPR 2019)*, `DeepLIFT` *(ICML 2017, mốc trung bình benign)*, `GNNExplainer` *(NeurIPS 2019)*, `PGExplainer` *(NeurIPS 2020)*.
+- **2 phương pháp mới (2024):** `EIG-Search` *(ICML 2024)*, `CFExplainer` *(ISSTA 2024 — công bố trên BigVul)*.
+
+### Kết quả chi tiết trên Weighted GGNN (`v5.6d`) (`N = 340` hàm TP có `flaw_lines`)
+
+| Phương pháp | Top-1 | Top-3 | Top-5 | Top-10 | Rec@5 | IFA Mean *(↓)* | IFA Med *(↓)* | Fid+ *(↑)* | Fid- *(↓)* | ΔFid *(↑)* | Sparsity *(↑)* | ms/hàm | Flip % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Random** | 14.1% | 28.8% | 42.4% | 59.1% | 23.6% | 15.98 | 6.0 | -0.013 | -0.049 | 0.037 | 0.795 | 0.1 | — |
+| **Grad-CAM** | 6.5% | 20.0% | 28.5% | 47.1% | 15.8% | 19.74 | 10.0 | -0.025 | -0.065 | 0.040 | 0.795 | 13.0 | — |
+| **DeepLIFT** | 2.9% | 18.8% | 32.4% | 56.8% | 19.9% | 16.13 | 8.0 | 0.074 | -0.073 | 0.147 | 0.795 | 246.5 | — |
+| **GNNExplainer** | 7.7% | 25.9% | 35.0% | 53.5% | 21.9% | 18.06 | 9.0 | 0.013 | -0.084 | 0.097 | 0.795 | 3445.1 | — |
+| **PGExplainer** | 0.9% | 16.8% | 26.8% | 45.0% | 15.0% | 18.91 | 10.5 | 0.004 | 0.020 | -0.017 | 0.795 | 6.6 | — |
+| **EIG-Search** | 4.7% | 23.2% | 34.1% | 54.1% | 21.5% | 17.89 | 8.0 | 0.433 | -0.104 | 0.537 | 0.583 | 537.3 | — |
+| **CFExplainer** | 7.9% | 22.9% | 33.2% | 53.2% | 20.6% | 18.30 | 9.0 | 0.197 | -0.078 | 0.275 | 0.920 | 4247.4 | 32.4% |
+
+> **Tập giao chung (`N = 220` hàm TP mà cả 3 mô hình R-GCN, R-GATv2, GGNN cùng dự đoán đúng):** EIG-Search đạt `Fid+ = 0.339` / `ΔFid = 0.397`; CFExplainer đạt `Sparsity = 0.914` / `IFA = 17.72`.
+
+### Kết luận XAI cho Weighted GGNN (`v5.6d`)
+
+**Nhận xét nổi bật (Mức độ phụ thuộc cấu trúc cạnh cao nhất: `GGNN > R-GATv2 > R-GCN`):** Nhờ cơ chế cập nhật trạng thái tuần hoàn `GRUCell` không có nhánh cộng `self_loop(x)` đi thẳng, **Weighted GGNN (`v5.6d`)** là kiến trúc nhạy nhất với cấu trúc cạnh CPG trong cả 3 mô hình: **EIG-Search (ICML 2024)** đạt độ trung thực cao nhất toàn thực nghiệm (`Fid+ = 0.433`, `Fid- = -0.104`, `ΔFid = 0.537`), còn **CFExplainer (ISSTA 2024)** đạt tỷ lệ lật dự đoán cao nhất (`Flip Rate = 32.4%`, so với `21.3%` trên R-GATv2 và `19.1%` trên R-GCN) với độ thưa rất cao (`Sparsity = 0.920`, chỉ xóa ~8% cạnh).
+
+### Biểu đồ & Tệp kết quả GraphXAI
+- Mã nguồn thực thi chuẩn bài báo: [`xai/run_6xai_benchmark.py`](xai/run_6xai_benchmark.py)
+- Bảng số liệu chi tiết: [`xai/xai_summary_ggnn.csv`](xai/xai_summary_ggnn.csv) và [`xai/xai_results_ggnn.json`](xai/xai_results_ggnn.json)
+
+![Line Localization Comparison](xai/xai_comparison_localization.png)
+![Graph Faithfulness Comparison](xai/xai_comparison_faithfulness.png)
