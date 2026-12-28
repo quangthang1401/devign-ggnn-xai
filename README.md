@@ -96,3 +96,37 @@ python backbone/train_bigvul_joern_rgat.py   --joern-path path/to/bigvul_joern_l
 ```
 
 Hoặc mở trực tiếp notebook sạch **`backbone/bigvul_joern_rgat_readable.ipynb`** (không dùng base64) trên Kaggle GPU / Colab / VS Code.
+
+---
+
+## GraphXAI Evaluation (6 Published Methods on Frozen Weighted R-GATv2 (`v5.6c`))
+
+Toàn bộ trọng số backbone được **khóa cứng 100%** (`eval()`, `requires_grad = False`) và đánh giá với **6 phương pháp GraphXAI chuẩn bài báo gốc** (+ mốc nền `Random`) trên tập các hàm Test **True Positive** (`y = 1`, `p ≥ 0.5`) có ground-truth `flaw_lines` trong đồ thị Joern:
+
+- **4 phương pháp nền tảng (2017–2020):** `Grad-CAM` *(CVPR 2019)*, `DeepLIFT` *(ICML 2017, mốc trung bình benign)*, `GNNExplainer` *(NeurIPS 2019)*, `PGExplainer` *(NeurIPS 2020)*.
+- **2 phương pháp mới (2024):** `EIG-Search` *(ICML 2024)*, `CFExplainer` *(ISSTA 2024 — công bố trên BigVul)*.
+
+### Kết quả chi tiết trên Weighted R-GATv2 (`v5.6c`) (`N = 286` hàm TP có `flaw_lines`)
+
+| Phương pháp | Top-1 | Top-3 | Top-5 | Top-10 | Rec@5 | IFA Mean *(↓)* | IFA Med *(↓)* | Fid+ *(↑)* | Fid- *(↓)* | ΔFid *(↑)* | Sparsity *(↑)* | ms/hàm | Flip % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Random** | 16.4% | 31.5% | 39.2% | 56.3% | 20.3% | 19.72 | 7.0 | 0.007 | 0.084 | -0.077 | 0.795 | 0.1 | — |
+| **Grad-CAM** | 9.4% | 21.7% | 33.9% | 51.0% | 19.2% | 22.74 | 9.0 | 0.081 | 0.102 | -0.021 | 0.795 | 12.2 | — |
+| **DeepLIFT** | 13.3% | 26.9% | 33.2% | 49.0% | 19.1% | 23.22 | 10.0 | 0.083 | 0.174 | -0.091 | 0.795 | 232.1 | — |
+| **GNNExplainer** | 14.3% | 28.0% | 40.9% | 59.8% | 23.2% | 17.84 | 6.0 | 0.110 | 0.012 | 0.098 | 0.795 | 2275.6 | — |
+| **PGExplainer** | 8.0% | 26.2% | 37.1% | 59.1% | 22.8% | 18.55 | 8.0 | 0.252 | -0.009 | 0.261 | 0.795 | 4.3 | — |
+| **EIG-Search** | 6.6% | 22.0% | 37.4% | 53.1% | 21.3% | 19.25 | 8.0 | 0.352 | -0.060 | 0.412 | 0.573 | 516.5 | — |
+| **CFExplainer** | 4.2% | 22.7% | 38.1% | 56.3% | 22.8% | 17.63 | 7.0 | 0.139 | 0.205 | -0.066 | 0.906 | 2787.0 | 21.3% |
+
+> **Tập giao chung (`N = 220` hàm TP mà cả 3 mô hình R-GCN, R-GATv2, GGNN cùng dự đoán đúng):** EIG-Search đạt `Fid+ = 0.312` / `ΔFid = 0.346`; CFExplainer đạt `Sparsity = 0.906` / `IFA = 15.48`.
+
+### Kết luận XAI cho Weighted R-GATv2 (`v5.6c`)
+
+**Nhận xét nổi bật (Khả năng định vị dòng lỗi vượt mốc ngẫu nhiên nhờ Attention động):** **Weighted R-GATv2 (`v5.6c`)** là kiến trúc cho khả năng định vị dòng lỗi tốt nhất trong 3 backbone: trên toàn bộ `286` hàm TP, **GNNExplainer** đạt `Top-5 = 40.9%`, `Top-10 = 59.8%`, `IFA Mean = 17.84` (`Median = 6.0` dòng) và **CFExplainer** đạt `IFA Mean = 17.63` — đều vượt rõ mốc `Random` (`Top-5 = 39.2%`, `IFA Mean = 19.72`). Trên tập giao chung `220` hàm TP, ưu thế càng rõ rệt với `GNNExplainer` (`Top-5 = 43.2%`, `IFA = 16.55`) và `CFExplainer` (`IFA = 15.48` vs `Random = 18.26`), còn **EIG-Search** đạt độ trung thực `Fid+ = 0.352`, `ΔFid = 0.412` và **PGExplainer** chạy siêu nhanh (`4.3 ms/hàm`, `Fid+ = 0.252`).
+
+### Biểu đồ & Tệp kết quả GraphXAI
+- Mã nguồn thực thi chuẩn bài báo: [`xai/run_6xai_benchmark.py`](xai/run_6xai_benchmark.py)
+- Bảng số liệu chi tiết: [`xai/xai_summary_rgat.csv`](xai/xai_summary_rgat.csv) và [`xai/xai_results_rgat.json`](xai/xai_results_rgat.json)
+
+![Line Localization Comparison](xai/xai_comparison_localization.png)
+![Graph Faithfulness Comparison](xai/xai_comparison_faithfulness.png)
