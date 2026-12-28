@@ -1,0 +1,29 @@
+{
+  "raw_total": 188636,
+  "commit_counts": {
+    "vul_commits": 3746,
+    "ben_commits": 312
+  },
+  "removed_train_leakage": 687,
+  "clean_counts": {
+    "train": 147640,
+    "train_pos": 8155,
+    "val": 17369,
+    "val_pos": 956,
+    "test": 21081,
+    "test_pos": 1166,
+    "test_pos_with_flaw_lines": 857,
+    "joern_rate_pct": 93.86
+  },
+  "edge_counts": {
+    "AST": 3590167,
+    "CFG": 3934126,
+    "CDG": 2278844,
+    "DDG": 12856177
+  },
+  "avg_nodes": 19.357547423289805,
+  "avg_edges": 121.76535009941426,
+  "tag": "v5.6d_joern_rawcode_ggnn_frozen",
+  "stage1_epochs": 0,
+  "supcon_weight": 0.0
+}

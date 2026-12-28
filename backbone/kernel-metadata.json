@@ -1,0 +1,16 @@
+{
+  "id": "quangthangmzl/bigvul-joern-line-cpg-r-gcn-backbone",
+  "title": "BigVul Joern Line-CPG R-GCN Backbone",
+  "code_file": "bigvul_joern_rgcn.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "quangthangmzl/bigvul-joern-line-cpg",
+    "khoatrandinh/linevd"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
