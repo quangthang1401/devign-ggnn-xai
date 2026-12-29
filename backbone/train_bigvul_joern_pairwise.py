@@ -594,18 +594,119 @@ class WeightedRGCNLayer(nn.Module):
         return out + agg / deg.clamp(min=1.0).unsqueeze(-1)
 
 
+
+
+class WeightedRGATv2Layer(nn.Module):
+    def __init__(self, in_dim: int, out_dim: int, num_relations: int = 4, num_heads: int = 4, attn_dropout: float = 0.2):
+        super().__init__()
+        self.num_relations = num_relations
+        self.num_heads = num_heads
+        self.head_dim = out_dim // num_heads
+        self.out_dim = out_dim
+        self.attn_dropout = attn_dropout
+        self.w_src = nn.Linear(in_dim, out_dim, bias=False)
+        self.w_dst = nn.Linear(in_dim, out_dim, bias=False)
+        self.rel_emb = nn.Embedding(num_relations, out_dim)
+        self.attn_vec = nn.Parameter(torch.empty(num_relations, num_heads, self.head_dim))
+        self.out_proj = nn.Linear(out_dim, out_dim, bias=True)
+        self.self_loop = nn.Linear(in_dim, out_dim, bias=True)
+        nn.init.xavier_uniform_(self.w_src.weight)
+        nn.init.xavier_uniform_(self.w_dst.weight)
+        nn.init.xavier_uniform_(self.rel_emb.weight)
+        nn.init.xavier_uniform_(self.attn_vec)
+        nn.init.xavier_uniform_(self.out_proj.weight)
+        nn.init.zeros_(self.out_proj.bias)
+        nn.init.xavier_uniform_(self.self_loop.weight)
+        nn.init.zeros_(self.self_loop.bias)
+
+    def forward(self, x, src, dst, etype, edge_weight=None):
+        num_nodes = x.size(0)
+        out_self = self.self_loop(x)
+        if src.numel() == 0:
+            return out_self
+        h_s = self.w_src(x).view(num_nodes, self.num_heads, self.head_dim)
+        h_d = self.w_dst(x).view(num_nodes, self.num_heads, self.head_dim)
+        r_e = self.rel_emb(etype).view(-1, self.num_heads, self.head_dim)
+        e_feat = F.leaky_relu(h_s[src] + h_d[dst] + r_e, negative_slope=0.2)
+        logits = (e_feat * self.attn_vec[etype]).sum(dim=-1)
+        max_l = torch.full((num_nodes, self.num_heads), -1e9, device=x.device, dtype=x.dtype)
+        max_l.scatter_reduce_(0, dst.unsqueeze(-1).expand_as(logits), logits, reduce="amax", include_self=True)
+        exp_l = torch.exp((logits - max_l[dst]).clamp(min=-20.0, max=20.0))
+        if edge_weight is not None:
+            exp_l = exp_l * edge_weight.unsqueeze(-1)
+        denom = torch.zeros(num_nodes, self.num_heads, device=x.device, dtype=x.dtype)
+        denom.index_add_(0, dst, exp_l)
+        alpha = exp_l / denom[dst].clamp(min=1e-8)
+        alpha = F.dropout(alpha, p=self.attn_dropout, training=self.training)
+        msg = (h_s[src] + r_e) * alpha.unsqueeze(-1)
+        agg = torch.zeros(num_nodes, self.num_heads, self.head_dim, device=x.device, dtype=x.dtype)
+        agg.index_add_(0, dst, msg)
+        return out_self + self.out_proj(agg.reshape(num_nodes, self.out_dim))
+
+
+class WeightedGGNNPropagator(nn.Module):
+    def __init__(self, hidden_dim: int, num_relations: int = 4, num_steps: int = 3, dropout: float = 0.45):
+        super().__init__()
+        self.hidden_dim = hidden_dim
+        self.num_relations = num_relations
+        self.num_steps = num_steps
+        self.dropout = dropout
+        self.rel_linears = nn.ModuleList([nn.Linear(hidden_dim, hidden_dim, bias=True) for _ in range(num_relations)])
+        self.gru = nn.GRUCell(hidden_dim, hidden_dim)
+        self.norm = nn.LayerNorm(hidden_dim)
+
+    def forward(self, h, src, dst, etype, edge_weight=None):
+        num_nodes = h.size(0)
+        for _ in range(self.num_steps):
+            agg = torch.zeros(num_nodes, self.hidden_dim, device=h.device, dtype=h.dtype)
+            deg = torch.zeros(num_nodes, device=h.device, dtype=h.dtype)
+            if src.numel() > 0:
+                for r in range(self.num_relations):
+                    mask = etype == r
+                    if not mask.any():
+                        continue
+                    s_r, d_r = src[mask], dst[mask]
+                    msg = self.rel_linears[r](h[s_r])
+                    if edge_weight is not None:
+                        w_r = edge_weight[mask]
+                        msg = msg * w_r.unsqueeze(-1)
+                        deg.index_add_(0, d_r, w_r)
+                    else:
+                        deg.index_add_(0, d_r, torch.ones_like(d_r, dtype=h.dtype))
+                    agg.index_add_(0, d_r, msg)
+                agg = agg / deg.clamp(min=1.0).unsqueeze(-1)
+            h = self.norm(self.gru(agg, h))
+            h = F.dropout(h, p=self.dropout, training=self.training)
+        return h
+
+
 class PairwiseWeightedRGCN(nn.Module):
     def __init__(self, in_dim: int, hidden_dim: int = 256, num_relations: int = 4, num_bases: int = 4,
-                 num_layers: int = 3, dropout: float = 0.45, mask_header_readout: bool = True):
+                 num_layers: int = 3, dropout: float = 0.45, mask_header_readout: bool = True,
+                 arch: str = "rgcn", num_heads: int = 4):
         super().__init__()
+        self.arch = arch
         self.mask_header_readout = mask_header_readout
         self.input_proj = nn.Sequential(
             nn.LayerNorm(in_dim), nn.Linear(in_dim, hidden_dim), nn.LayerNorm(hidden_dim), nn.GELU(), nn.Dropout(dropout),
         )
-        self.convs = nn.ModuleList([
-            WeightedRGCNLayer(hidden_dim, hidden_dim, num_relations, num_bases) for _ in range(num_layers)
-        ])
-        self.norms = nn.ModuleList([nn.LayerNorm(hidden_dim) for _ in range(num_layers)])
+        if arch == "ggnn":
+            self.ggnn = WeightedGGNNPropagator(hidden_dim, num_relations=num_relations, num_steps=num_layers, dropout=dropout)
+            self.convs = nn.ModuleList()
+            self.norms = nn.ModuleList()
+        elif arch == "rgat":
+            self.ggnn = None
+            self.convs = nn.ModuleList([
+                WeightedRGATv2Layer(hidden_dim, hidden_dim, num_relations=num_relations, num_heads=num_heads, attn_dropout=0.2)
+                for _ in range(num_layers)
+            ])
+            self.norms = nn.ModuleList([nn.LayerNorm(hidden_dim) for _ in range(num_layers)])
+        else:
+            self.ggnn = None
+            self.convs = nn.ModuleList([
+                WeightedRGCNLayer(hidden_dim, hidden_dim, num_relations, num_bases) for _ in range(num_layers)
+            ])
+            self.norms = nn.ModuleList([nn.LayerNorm(hidden_dim) for _ in range(num_layers)])
         self.attn_gate = nn.Sequential(nn.Linear(hidden_dim, hidden_dim // 2), nn.Tanh(), nn.Linear(hidden_dim // 2, 1))
         self.dropout = dropout
         self.classifier = nn.Sequential(
@@ -614,6 +715,8 @@ class PairwiseWeightedRGCN(nn.Module):
 
     def encode_nodes(self, x, src, dst, etype, edge_weight=None):
         h = self.input_proj(x)
+        if self.arch == "ggnn":
+            return self.ggnn(h, src, dst, etype, edge_weight=edge_weight)
         for conv, norm in zip(self.convs, self.norms):
             h = norm(h + F.gelu(conv(h, src, dst, etype, edge_weight=edge_weight)))
             h = F.dropout(h, p=self.dropout, training=self.training)
@@ -741,7 +844,9 @@ def main():
     parser.add_argument("--joern-path", type=Path, required=True)
     parser.add_argument("--csv-path", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--tag", default="v5.7_joern_pairwise_rgcn_frozen")
+    parser.add_argument("--tag", default="v5.7b_joern_pairwise_frozen")
+    parser.add_argument("--arch", default="rgcn", choices=["rgcn", "rgat", "ggnn"])
+    parser.add_argument("--num-heads", type=int, default=4)
     parser.add_argument("--encoder", default="microsoft/unixcoder-base")
     parser.add_argument("--encode-batch-size", type=int, default=64)
     parser.add_argument("--epoch-benign-ratio", type=float, default=2.5)
@@ -806,7 +911,7 @@ def main():
     model = PairwiseWeightedRGCN(
         in_dim=in_dim, hidden_dim=args.hidden_dim, num_relations=len(EDGE_RELATIONS),
         num_bases=args.num_bases, num_layers=args.num_layers, dropout=args.dropout,
-        mask_header_readout=args.mask_header_readout,
+        mask_header_readout=args.mask_header_readout, arch=args.arch, num_heads=args.num_heads,
     ).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
 
@@ -934,15 +1039,16 @@ def main():
         )
 
     model.load_state_dict(best_state)
+    ckpt_name = f"{args.arch}_pairwise_backbone.pt"
     torch.save({
         "model_state_dict": best_state,
         "config": {
-            "version": args.tag, "arch": "rgcn_pairwise", "in_dim": in_dim, "hidden_dim": args.hidden_dim,
-            "num_relations": len(EDGE_RELATIONS), "num_bases": args.num_bases, "num_layers": args.num_layers,
-            "dropout": args.dropout, "mask_header_readout": args.mask_header_readout,
+            "version": args.tag, "arch": args.arch, "in_dim": in_dim, "hidden_dim": args.hidden_dim,
+            "num_relations": len(EDGE_RELATIONS), "num_bases": args.num_bases, "num_heads": args.num_heads,
+            "num_layers": args.num_layers, "dropout": args.dropout, "mask_header_readout": args.mask_header_readout,
             "pairwise_weight": args.pairwise_weight, "pairwise_margin": args.pairwise_margin,
         },
-    }, args.output_dir / "rgcn_pairwise_backbone.pt")
+    }, args.output_dir / ckpt_name)
 
     val_05, _, y_val, p_val = evaluate_split(model, val_graphs, node_emb_table, num_stmt_types, device, args.batch_size, 0.5)
     test_05, test_prob_by_id, y_te, p_te = evaluate_split(model, test_graphs, node_emb_table, num_stmt_types, device, args.batch_size, 0.5)

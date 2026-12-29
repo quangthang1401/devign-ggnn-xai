@@ -1,0 +1,47 @@
+{
+  "best_epoch": 30,
+  "stats": {
+    "train": 147640,
+    "train_pos": 8155,
+    "train_patched_pairs": 7342,
+    "val": 17369,
+    "val_pos": 956,
+    "test": 21081,
+    "test_pos": 1166,
+    "test_patched_pairs": 1117
+  },
+  "valid_at_0.5": {
+    "threshold": 0.5,
+    "loss": 0.1875768352414246,
+    "accuracy": 93.718694225344,
+    "precision": 43.503368623676614,
+    "recall": 47.28033472803347,
+    "f1": 45.31328320802005,
+    "balanced_accuracy": 71.85195070648916,
+    "roc_auc": 87.80843177938092,
+    "pr_auc": 46.70497716040269,
+    "recall_at_5pct_fpr": 51.15062761506276,
+    "mcc": 0.420283434472722
+  },
+  "test_at_0.5": {
+    "threshold": 0.5,
+    "loss": 0.21562387470261452,
+    "accuracy": 92.87035719368151,
+    "precision": 36.55227454110136,
+    "recall": 39.27958833619211,
+    "f1": 37.866887143447705,
+    "balanced_accuracy": 67.64381124065443,
+    "roc_auc": 84.39414251564001,
+    "pr_auc": 35.02042782950384,
+    "recall_at_5pct_fpr": 42.96740994854203,
+    "mcc": 0.34115114916761297
+  },
+  "test_pairwise_primevul": {
+    "total_pairs": 1117,
+    "P-C_pct": 39.39,
+    "P-V_pct": 0.98,
+    "P-B_pct": 58.55,
+    "P-R_pct": 1.07,
+    "mean_prob_gap_before_minus_after": 0.3728
+  }
+}
