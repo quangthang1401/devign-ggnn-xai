@@ -56,6 +56,9 @@ Official BigVul (MSR_data_cleaned.csv — 188,636 C/C++ functions: func_before +
 ├── results_v57_pairwise_rgcn/
 │   ├── audit_report.json                       # Báo cáo kiểm toán chất lượng đồ thị Joern
 │   ├── metrics.json                            # Chỉ số Test chuẩn (@0.5) + PrimeVul Pairwise (P-C/P-V/P-B/P-R)
+│   ├── training_history.json                   # Lịch sử huấn luyện 40 epoch
+│   ├── training_curves.png                     # Biểu đồ hội tụ Loss & Validation Metrics
+│   ├── pairwise_metrics.png                    # Biểu đồ PrimeVul Pairwise & so sánh 4 nhánh
 │   └── rgcn_pairwise_backbone.pt               # Checkpoint Pairwise Weighted R-GCN (5.7 MB, sẵn sàng XAI)
 └── xai/
     └── run_6xai_v57.py                         # Script benchmark 6 phương pháp GraphXAI cho v5.7
@@ -93,6 +96,10 @@ Tất cả đánh giá trên cùng **21,081 hàm Test (`1,166` lỗi, 5.53% vul,
 **Nhận xét đánh đổi (Trade-off) so với `v5.6a v3`:**
 - Việc bổ sung **Pairwise Contrastive Loss + Header-Masked Readout** giúp **Test ROC-AUC đạt `84.37%` (cao nhất trong các phiên bản thử nghiệm)**, **Recall tăng lên `42.37%` (`+4.38%`)**, **Test Loss giảm còn `0.2155`** và giảm tỷ lệ lỗi `P-V` còn (`1.34%`).
 - Đổi lại, vì chặn mô hình sử dụng các tín hiệu ngữ cảnh dự án/tên hàm ở dòng 1, **Precision @ 0.5 và PR-AUC giảm** (`49.33% → 32.41%`, `39.86% → 34.42%`).
+
+### Biểu đồ hội tụ & Đánh giá Pairwise (`v5.7` Pairwise Weighted R-GCN)
+![Training Curves](results_v57_pairwise_rgcn/training_curves.png)
+![Pairwise and Test Comparison](results_v57_pairwise_rgcn/pairwise_metrics.png)
 
 ---
 
