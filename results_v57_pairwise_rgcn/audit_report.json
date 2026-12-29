@@ -1,0 +1,35 @@
+{
+  "total_functions": 188636,
+  "joern_rate_pct": 93.82,
+  "class_stats": {
+    "benign_0": {
+      "total": 177736,
+      "joern": 166629,
+      "fallback": 11107,
+      "joern_rate_pct": 93.75,
+      "avg_nodes": 18.93,
+      "avg_edges": 124.37
+    },
+    "vul_1": {
+      "total": 10900,
+      "joern": 10358,
+      "fallback": 542,
+      "joern_rate_pct": 95.03,
+      "with_flaw_lines": 8243,
+      "avg_nodes": 57.02,
+      "avg_edges": 534.05
+    }
+  },
+  "edge_counts": {
+    "AST": 3932772,
+    "CFG": 4396561,
+    "CDG": 2617948,
+    "DDG": 16979355
+  },
+  "shortcut_check": {
+    "auc_num_nodes_only": 70.24,
+    "auc_num_edges_only": 69.64,
+    "joern_rate_gap_pct": 1.28
+  },
+  "output_file_mb": 110.91
+}

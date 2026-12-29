@@ -1,0 +1,14 @@
+{
+  "id": "quangthangmzl/bigvul-joern-v5-7-pairwise-contrastive-r-gcn",
+  "title": "BigVul Joern v5.7 Pairwise Contrastive R-GCN",
+  "code_file": "bigvul_joern_v57_pairwise_readable.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "quangthangmzl/bigvul-joern-line-cpg",
+    "khoatrandinh/linevd"
+  ]
+}
