@@ -1,6 +1,6 @@
 # Official BigVul Joern Line-CPG + Weighted GGNN + Frozen UniXcoder (`v5.6d`)
 
-Quy trình huấn luyện chuẩn hóa, không rò rỉ dữ liệu (**Strict Commit-Level Split**) nâng cấp trực tiếp kiến trúc **GGNN** (*Li et al., ICLR 2016 / Devign / ReVeal*) bằng **đồ thị Joern Line-CPG đã qua kiểm định + 100% Frozen Contextual UniXcoder** (thay thế Word2Vec tĩnh `169D`), tương thích hoàn toàn với **GraphXAI** (**Grad-CAM, DeepLIFT, GNNExplainer, PGExplainer, EIG-Search, CFExplainer, IDEA**).
+Quy trình huấn luyện không rò rỉ dữ liệu (**Strict Commit-Level Split**) nâng cấp trực tiếp kiến trúc **GGNN** (*Li et al., ICLR 2016 / Devign / ReVeal*) bằng **đồ thị Joern Line-CPG + 100% Frozen Contextual UniXcoder** (thay thế Word2Vec tĩnh `169D`), tương thích hoàn toàn với **GraphXAI** (**Grad-CAM, DeepLIFT, GNNExplainer, PGExplainer, EIG-Search, CFExplainer, IDEA**).
 
 - **Nhánh `ggnn-unixcoder` này** là một phần trong bộ 3 nhánh đối chứng kiến trúc GNN trên cùng dữ liệu Joern Line-CPG (`ggnn-unixcoder`, `rgat`, `joern-rgcn-backbone`), chứng minh rõ nút thắt lớn nhất của ReVeal/Devign gốc nằm ở **Word2Vec tĩnh** và **xử lý mất cân bằng**, chứ không phải bản thân kiến trúc GGNN.
 
@@ -47,7 +47,7 @@ Official BigVul (MSR_data_cleaned.csv — 188,636 C/C++ functions)
 │   └── SETUP_AND_RUN.md                   # Hướng dẫn cài Java 21 + Joern CLI và chạy local
 ├── backbone/
 │   ├── train_bigvul_joern_ggnn.py         # Script huấn luyện & đánh giá đầy đủ (v5.6d GGNN)
-│   ├── bigvul_joern_ggnn_readable.ipynb   # Notebook mã nguồn tường minh theo từng cell (không mã hóa base64)
+│   ├── bigvul_joern_ggnn_readable.ipynb   # Notebook thực thi theo từng cell
 │   └── kernel-metadata.json               # Cấu hình chạy Kaggle GPU T4 x2
 └── results_v56d_ggnn/
     ├── audit_report.json                  # Báo cáo kiểm toán chất lượng đồ thị Joern (0% shortcut)
@@ -95,7 +95,7 @@ pip install -r requirements.txt
 python backbone/train_bigvul_joern_ggnn.py   --joern-path path/to/bigvul_joern_line_cpg.jsonl.gz   --csv-path path/to/MSR_data_cleaned.csv   --output-dir ./bigvul_joern_ggnn_output   --tag v5.6d_joern_rawcode_ggnn_frozen   --arch ggnn   --encoder microsoft/unixcoder-base   --stage1-epochs 0 --supcon-weight 0.0   --epochs 40 --warmup-epochs 3 --ema-decay 0.995   --batch-size 64 --hidden-dim 256 --num-layers 3   --dropout 0.45 --lr 1.5e-4 --weight-decay 3e-3 --seed 1000
 ```
 
-Hoặc mở trực tiếp notebook mã nguồn tường minh **`backbone/bigvul_joern_ggnn_readable.ipynb`** (không dùng base64) trên Kaggle GPU / Colab / VS Code.
+Hoặc mở trực tiếp notebook **`backbone/bigvul_joern_ggnn_readable.ipynb`** trên Kaggle GPU / Colab / VS Code.
 
 ---
 
