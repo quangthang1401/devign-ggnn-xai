@@ -59,6 +59,7 @@ Official BigVul (MSR_data_cleaned.csv — 188,636 C/C++ functions: func_before +
 │   ├── training_history.json                   # Lịch sử huấn luyện 40 epoch
 │   ├── training_curves.png                     # Biểu đồ hội tụ Loss & Validation Metrics
 │   ├── pairwise_metrics.png                    # Biểu đồ PrimeVul Pairwise & so sánh 4 nhánh
+│   ├── all_4branches_comparison.png            # Đối chiếu 4 nhánh (Valid ROC-AUC, PR-AUC, CE Loss & 8 Test metrics)
 │   └── rgcn_pairwise_backbone.pt               # Checkpoint Pairwise Weighted R-GCN (5.7 MB, sẵn sàng XAI)
 └── xai/
     └── run_6xai_v57.py                         # Script benchmark 6 phương pháp GraphXAI cho v5.7
@@ -100,6 +101,7 @@ Tất cả đánh giá trên cùng **21,081 hàm Test (`1,166` lỗi, 5.53% vul,
 ### Biểu đồ hội tụ & Đánh giá Pairwise (`v5.7` Pairwise Weighted R-GCN)
 ![Training Curves](results_v57_pairwise_rgcn/training_curves.png)
 ![Pairwise and Test Comparison](results_v57_pairwise_rgcn/pairwise_metrics.png)
+![All 4 Branches Metrics Comparison](results_v57_pairwise_rgcn/all_4branches_comparison.png)
 
 ---
 
