@@ -928,7 +928,7 @@ def main():
             best_state = {k: v.detach().cpu().clone() for k, v in eval_net.state_dict().items()}
         history.append({"epoch": epoch, "train_loss": tr_loss / max(1, n_seen), "pair_loss": tr_pair_loss / max(1, n_seen), "valid": val_m})
         print(
-            f"Epoch {epoch:02d}/{args.epochs} | loss={tr_loss/max(1,n_seen):.4f} pair={tr_pair_loss/max(1,n_seen):.4f} | "
+            f"Epoch {epoch:02d}/{args.epochs} | loss={tr_loss/max(1,n_seen):.4f} pair={tr_pair_loss/max(1,n_seen):.4f} val_loss={val_m['loss']:.4f} | "
             f"val_auc={val_m['roc_auc']:.2f}% val_pr={val_m['pr_auc']:.2f}% val_f1={val_m['f1']:.2f}% val_mcc={val_m['mcc']:.3f}",
             flush=True,
         )
@@ -944,10 +944,62 @@ def main():
         },
     }, args.output_dir / "rgcn_pairwise_backbone.pt")
 
-    test_05, test_prob_by_id, _, _ = evaluate_split(model, test_graphs, node_emb_table, num_stmt_types, device, args.batch_size, 0.5)
+    val_05, _, y_val, p_val = evaluate_split(model, val_graphs, node_emb_table, num_stmt_types, device, args.batch_size, 0.5)
+    test_05, test_prob_by_id, y_te, p_te = evaluate_split(model, test_graphs, node_emb_table, num_stmt_types, device, args.batch_size, 0.5)
     pairwise_m = evaluate_pairwise_primevul(model, test_prob_by_id, te_after_graphs, node_emb_table, num_stmt_types, device, args.batch_size, 0.5)
-    out_metrics = {"best_epoch": best_epoch, "stats": stats, "test_at_0.5": test_05, "test_pairwise_primevul": pairwise_m}
+
+    # Save full history, test predictions, metrics, and publication plots (training_curves.png + roc_pr_curves.png)
+    (args.output_dir / "training_history.json").write_text(json.dumps({"best_epoch": best_epoch, "history": history}, indent=2), encoding="utf-8")
+    out_metrics = {
+        "best_epoch": best_epoch, "stats": stats,
+        "valid_at_0.5": val_05, "test_at_0.5": test_05, "test_pairwise_primevul": pairwise_m,
+    }
     (args.output_dir / "metrics.json").write_text(json.dumps(out_metrics, indent=2), encoding="utf-8")
+    test_recs = [
+        {"id": g["id"], "project": g["project"], "commit_id": g["commit_id"], "cwe": g["cwe"],
+         "flaw_lines": g["flaw_lines"], "num_nodes": g["num_nodes"], "num_edges": int(g["src"].numel()),
+         "target": int(g["y"]), "probability": float(test_prob_by_id[g["id"]]),
+         "prediction": int(test_prob_by_id[g["id"]] >= 0.5)}
+        for g in test_graphs
+    ]
+    (args.output_dir / "test_predictions.json").write_text(json.dumps(test_recs, indent=2), encoding="utf-8")
+
+    # Plot 1: training_curves.png (matching v5.6 branches with Train Loss, Pair Loss, Valid CE Loss + Val Metrics)
+    eps = [h["epoch"] for h in history]
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8), dpi=150)
+    axes[0].plot(eps, [h["train_loss"] for h in history], marker="o", ms=3.5, label="Total Train Loss")
+    axes[0].plot(eps, [h["pair_loss"] for h in history], marker="^", ms=3.5, ls=":", label="Pairwise Loss")
+    axes[0].plot(eps, [h["valid"]["loss"] for h in history], marker="s", ms=3.5, ls="--", label="Valid CE Loss")
+    axes[0].axvline(best_epoch, color="gray", ls=":", lw=1.2)
+    axes[0].set_title(f"BigVul Joern Line-CPG ({args.tag}) — Loss")
+    axes[0].set_xlabel("Epoch"); axes[0].set_ylabel("Loss"); axes[0].grid(alpha=0.3); axes[0].legend()
+
+    axes[1].plot(eps, [h["valid"]["roc_auc"] for h in history], marker="o", ms=3.5, label="Valid ROC-AUC (%)")
+    axes[1].plot(eps, [h["valid"]["pr_auc"] for h in history], marker="s", ms=3.5, ls="--", label="Valid PR-AUC (%)")
+    axes[1].plot(eps, [h["valid"]["f1"] for h in history], marker="d", ms=3.5, ls=":", label="Valid F1 (%)")
+    axes[1].axvline(best_epoch, color="gray", ls=":", lw=1.2)
+    axes[1].set_title(f"BigVul Joern Line-CPG ({args.tag}) — Validation Metrics")
+    axes[1].set_xlabel("Epoch"); axes[1].set_ylabel("Score (%)"); axes[1].grid(alpha=0.3); axes[1].legend()
+    plt.tight_layout()
+    plt.savefig(args.output_dir / "training_curves.png", dpi=150)
+    plt.close()
+
+    # Plot 2: roc_pr_curves.png (exact same style as v5.6 branches)
+    fpr, tpr, _ = roc_curve(y_te, p_te)
+    prec_c, rec_c, _ = precision_recall_curve(y_te, p_te)
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8), dpi=150)
+    axes[0].plot(fpr, tpr, lw=2.2, color="#2563EB", label=f"ROC-AUC = {test_05['roc_auc']/100.0:.3f}")
+    axes[0].plot([0, 1], [0, 1], ls="--", color="#94A3B8")
+    axes[0].set_title(f"Joern Line-CPG ({args.tag}) Test — ROC")
+    axes[0].set_xlabel("FPR"); axes[0].set_ylabel("TPR"); axes[0].grid(alpha=0.3); axes[0].legend()
+
+    axes[1].plot(rec_c, prec_c, lw=2.2, color="#DC2626", label=f"PR-AUC = {test_05['pr_auc']/100.0:.3f}")
+    axes[1].set_title(f"Joern Line-CPG ({args.tag}) Test — PR")
+    axes[1].set_xlabel("Recall"); axes[1].set_ylabel("Precision"); axes[1].grid(alpha=0.3); axes[1].legend()
+    plt.tight_layout()
+    plt.savefig(args.output_dir / "roc_pr_curves.png", dpi=150)
+    plt.close()
+
     print("\n[PAIRWISE R-GCN TEST @0.5]", json.dumps(test_05, indent=2), flush=True)
     print("[PRIMEVUL PAIRWISE METRICS]", json.dumps(pairwise_m, indent=2), flush=True)
 
