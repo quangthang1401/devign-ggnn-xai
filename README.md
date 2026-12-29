@@ -1,6 +1,6 @@
 # Official BigVul Joern Line-CPG + Weighted R-GATv2 Backbone (`v5.6c`)
 
-Pipeline hoàn chỉnh, sạch, không rò rỉ dữ liệu (**Strict Commit-Level Split**) sử dụng kiến trúc **Weighted Relational GATv2 (`--arch rgat --num-heads 4`)** cho bài toán **Phát hiện lỗ hổng C/C++ mức hàm bằng GNN**, tương thích 100% với **4 phương pháp GraphXAI** (**Grad-CAM, DeepLIFT, GNNExplainer, PGExplainer**).
+Quy trình huấn luyện chuẩn hóa, không rò rỉ dữ liệu (**Strict Commit-Level Split**) sử dụng kiến trúc **Weighted Relational GATv2 (`--arch rgat --num-heads 4`)** cho bài toán **Phát hiện lỗ hổng C/C++ mức hàm bằng GNN**, tương thích 100% với **4 phương pháp GraphXAI** (**Grad-CAM, DeepLIFT, GNNExplainer, PGExplainer**).
 
 - **Nhánh `rgat` này** là bản đối chứng kiến trúc 1-1 với nhánh `joern-rgcn-backbone` (`Weighted R-GCN`), dùng chung 100% đồ thị Joern Line-CPG, chung Commit-Split và chung 100% Frozen `microsoft/unixcoder-base`.
 
@@ -47,7 +47,7 @@ Official BigVul (MSR_data_cleaned.csv — 188,636 C/C++ functions)
 │   └── SETUP_AND_RUN.md                   # Hướng dẫn cài Java 21 + Joern CLI và chạy local
 ├── backbone/
 │   ├── train_bigvul_joern_rgat.py         # Script huấn luyện & đánh giá đầy đủ (v5.6c R-GATv2)
-│   ├── bigvul_joern_rgat_readable.ipynb   # Notebook sạch chia từng cell rõ ràng (KHÔNG dùng base64)
+│   ├── bigvul_joern_rgat_readable.ipynb   # Notebook mã nguồn tường minh theo từng cell (không mã hóa base64)
 │   └── kernel-metadata.json               # Cấu hình chạy Kaggle GPU T4 x2
 └── results_v56c_rgat/
     ├── audit_report.json                  # Báo cáo kiểm toán chất lượng đồ thị Joern (0% shortcut)
@@ -95,7 +95,7 @@ pip install -r requirements.txt
 python backbone/train_bigvul_joern_rgat.py   --joern-path path/to/bigvul_joern_line_cpg.jsonl.gz   --csv-path path/to/MSR_data_cleaned.csv   --output-dir ./bigvul_joern_rgat_output   --tag v5.6c_joern_rawcode_rgat_frozen   --arch rgat --num-heads 4   --encoder microsoft/unixcoder-base   --stage1-epochs 0 --supcon-weight 0.0   --epochs 40 --warmup-epochs 3 --ema-decay 0.995   --batch-size 64 --hidden-dim 256 --num-layers 3   --dropout 0.45 --lr 1.5e-4 --weight-decay 3e-3 --seed 1000
 ```
 
-Hoặc mở trực tiếp notebook sạch **`backbone/bigvul_joern_rgat_readable.ipynb`** (không dùng base64) trên Kaggle GPU / Colab / VS Code.
+Hoặc mở trực tiếp notebook mã nguồn tường minh **`backbone/bigvul_joern_rgat_readable.ipynb`** (không dùng base64) trên Kaggle GPU / Colab / VS Code.
 
 ---
 
@@ -122,7 +122,7 @@ Toàn bộ trọng số backbone được **khóa cứng 100%** (`eval()`, `requ
 
 ### Kết luận XAI cho Weighted R-GATv2 (`v5.6c`)
 
-**Nhận xét nổi bật (Khả năng định vị dòng lỗi vượt mốc ngẫu nhiên nhờ Attention động):** **Weighted R-GATv2 (`v5.6c`)** là kiến trúc cho khả năng định vị dòng lỗi tốt nhất trong 3 backbone: trên toàn bộ `286` hàm TP, **GNNExplainer** đạt `Top-5 = 40.9%`, `Top-10 = 59.8%`, `IFA Mean = 17.84` (`Median = 6.0` dòng) và **CFExplainer** đạt `IFA Mean = 17.63` — đều vượt rõ mốc `Random` (`Top-5 = 39.2%`, `IFA Mean = 19.72`). Trên tập giao chung `220` hàm TP, ưu thế càng rõ rệt với `GNNExplainer` (`Top-5 = 43.2%`, `IFA = 16.55`) và `CFExplainer` (`IFA = 15.48` vs `Random = 18.26`), còn **EIG-Search** đạt độ trung thực `Fid+ = 0.352`, `ΔFid = 0.412` và **PGExplainer** chạy siêu nhanh (`4.3 ms/hàm`, `Fid+ = 0.252`).
+**Nhận xét nổi bật (Khả năng định vị dòng lỗi vượt mốc ngẫu nhiên nhờ Attention động):** **Weighted R-GATv2 (`v5.6c`)** là kiến trúc cho khả năng định vị dòng lỗi tốt nhất trong 3 backbone: trên toàn bộ `286` hàm TP, **GNNExplainer** đạt `Top-5 = 40.9%`, `Top-10 = 59.8%`, `IFA Mean = 17.84` (`Median = 6.0` dòng) và **CFExplainer** đạt `IFA Mean = 17.63` — đều vượt rõ mốc `Random` (`Top-5 = 39.2%`, `IFA Mean = 19.72`). Trên tập giao chung `220` hàm TP, ưu thế càng rõ rệt với `GNNExplainer` (`Top-5 = 43.2%`, `IFA = 16.55`) và `CFExplainer` (`IFA = 15.48` vs `Random = 18.26`), còn **EIG-Search** đạt độ trung thực `Fid+ = 0.352`, `ΔFid = 0.412` và **PGExplainer** đạt tốc độ suy luận cao (`4.3 ms/hàm`, `Fid+ = 0.252`).
 
 ### Biểu đồ & Tệp kết quả GraphXAI
 - Mã nguồn thực thi chuẩn bài báo: [`xai/run_6xai_benchmark.py`](xai/run_6xai_benchmark.py)
