@@ -1,6 +1,6 @@
 # Official BigVul Joern Line-CPG + Weighted R-GCN Backbone (`v5.6a`)
 
-Pipeline hoàn chỉnh, sạch, không rò rỉ dữ liệu (**Strict Commit-Level Split**) cho bài toán **Phát hiện lỗ hổng C/C++ mức hàm bằng GNN**, thiết kế sẵn để tích hợp trực tiếp **4 phương pháp GraphXAI** (**Grad-CAM, DeepLIFT, GNNExplainer, PGExplainer**).
+Quy trình huấn luyện chuẩn hóa, không rò rỉ dữ liệu (**Strict Commit-Level Split**) cho bài toán **Phát hiện lỗ hổng C/C++ mức hàm bằng GNN**, thiết kế sẵn để tích hợp trực tiếp **4 phương pháp GraphXAI** (**Grad-CAM, DeepLIFT, GNNExplainer, PGExplainer**).
 
 - **Nhánh này chỉ chứa trọn bộ pipeline đã chốt (`v5.6a v3`):** trích xuất đồ thị Joern Line-CPG → đóng gói đặc trưng 2-Chunk Frozen UniXcoder → huấn luyện Weighted R-GCN → kết quả, biểu đồ và checkpoint `rgcn_joern_backbone.pt`.
 
@@ -48,7 +48,7 @@ Official BigVul (MSR_data_cleaned.csv — 188,636 C/C++ functions)
 │   └── SETUP_AND_RUN.md                   # Hướng dẫn cài Java 21 + Joern CLI và chạy local
 ├── backbone/
 │   ├── train_bigvul_joern_rgcn.py         # Script huấn luyện & đánh giá đầy đủ (v5.6a v3)
-│   ├── bigvul_joern_rgcn_readable.ipynb   # Notebook sạch chia từng cell rõ ràng (KHÔNG dùng base64)
+│   ├── bigvul_joern_rgcn_readable.ipynb   # Notebook mã nguồn tường minh theo từng cell (không mã hóa base64)
 │   └── kernel-metadata.json               # Cấu hình chạy Kaggle GPU T4 x2
 └── results_v56a_rgcn/
     ├── audit_report.json                  # Báo cáo kiểm toán chất lượng đồ thị Joern (0% shortcut)
@@ -68,9 +68,9 @@ Official BigVul (MSR_data_cleaned.csv — 188,636 C/C++ functions)
 - **Kiểm toán đồ thị Joern (trước khi huấn luyện):**
   - Tổng số hàm: **`188,636`** (`177,736` benign / `10,900` vul) — **0 hàm bị rớt**.
   - Tỷ lệ parse Joern thành công: **`93.82%`** (`benign_0 = 93.75%`, `vul_1 = 95.03%`, độ lệch lớp chỉ **`1.28%`** → không bị bias mất hàm theo lớp).
-  - Độ sạch đồ thị: **`0.00%` self-loops**, **`0.00%` duplicate edges**, **`0.00%` dangling edges**.
+  - Chất lượng toàn vẹn đồ thị: **`0.00%` self-loops**, **`0.00%` duplicate edges**, **`0.00%` dangling edges**.
   - Sẵn sàng cho định vị dòng lỗi GraphXAI: **`87.23%`** dòng lỗi `flaw_lines` được bảo toàn trong tập node; **`90.32%`** số dòng lỗi giữ lại có cạnh `CDG`/`DDG` gắn trực tiếp.
-- **Thống kê sau Strict Commit-Level Split & SHA-256 Deduplication (`186,090` hàm sạch):**
+- **Thống kê sau Strict Commit-Level Split & SHA-256 Deduplication (`186,090` hàm duy nhất sau khử trùng lặp):**
 
 | Tập dữ liệu | Tổng hàm | Hàm lỗi (`vul=1`) | Tỷ lệ lỗi | Ghi chú |
 |---|---:|---:|---:|---|
@@ -78,7 +78,7 @@ Official BigVul (MSR_data_cleaned.csv — 188,636 C/C++ functions)
 | **Valid** | 17,369 | 956 | 5.50% | Giữ nguyên 100% phân phối tự nhiên |
 | **Test** | 21,081 | 1,166 | 5.53% | Giữ nguyên 100% tự nhiên (`857` hàm lỗi có sẵn `flaw_lines`) |
 
-- **Phân bố 4 loại cạnh Joern (trên 186,090 đồ thị sạch, trung bình `19.36` node / `121.77` cạnh):**
+- **Phân bố 4 loại cạnh Joern (trên 186,090 đồ thị hợp lệ, trung bình `19.36` node / `121.77` cạnh):**
   - `AST`: `3,590,167` | `CFG`: `3,934,126` | `CDG`: `2,278,844` | `DDG (REACHING_DEF)`: `12,856,177`
 
 ---
@@ -124,7 +124,7 @@ python joern_extractor/extract_bigvul_joern_cpg.py \
 Đầu ra: `joern_out/bigvul_joern_line_cpg.jsonl.gz` (~111 MB) và `joern_out/audit_report.json`.
 
 ### Bước 3: Huấn luyện Weighted R-GCN Backbone (`v5.6a v3`)
-Có thể mở trực tiếp notebook sạch **`backbone/bigvul_joern_rgcn_readable.ipynb`** (trên Kaggle GPU T4 × 2 / Colab / VS Code) hoặc chạy dòng lệnh:
+Có thể mở trực tiếp notebook mã nguồn tường minh **`backbone/bigvul_joern_rgcn_readable.ipynb`** (trên Kaggle GPU T4 × 2 / Colab / VS Code) hoặc chạy dòng lệnh:
 ```bash
 python backbone/train_bigvul_joern_rgcn.py \
   --joern-path path/to/bigvul_joern_line_cpg.jsonl.gz \
