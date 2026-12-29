@@ -1,6 +1,6 @@
 # Official BigVul Joern Line-CPG + Pairwise Contrastive Weighted R-GCN (`v5.7`)
 
-Pipeline sạch, không rò rỉ dữ liệu (**Strict Commit-Level Split**) nâng cấp từ nhánh **Weighted R-GCN (`v5.6a v3`)** bằng **Pairwise / Contrastive Training trên cặp `(func_before, func_after)`** (lấy cảm hứng từ **PrimeVul — ICSE 2025**) kết hợp **Header-Masked Sparse Attention Readout**, nhằm triệt tiêu hiện tượng học mẹo theo dòng chữ ký hàm (`Line-1 Header Bias`) và ngữ cảnh dự án, đồng thời giữ nguyên **100% Frozen UniXcoder** và khả năng tương thích **GraphXAI**.
+Quy trình huấn luyện chuẩn hóa, không rò rỉ dữ liệu (**Strict Commit-Level Split**) nâng cấp từ nhánh **Weighted R-GCN (`v5.6a v3`)** bằng **Pairwise / Contrastive Training trên cặp `(func_before, func_after)`** (lấy cảm hứng từ **PrimeVul — ICSE 2025**) kết hợp **Header-Masked Sparse Attention Readout**, nhằm hạn chế hiện tượng học tương quan giả (spurious correlations) từ dòng chữ ký hàm (`Line-1 Header Bias`) và ngữ cảnh dự án, đồng thời giữ nguyên **100% Frozen UniXcoder** và khả năng tương thích **GraphXAI**.
 
 - **Điểm khác biệt cốt lõi so với 3 nhánh `v5.6` (`joern-rgcn-backbone`, `rgat`, `ggnn-unixcoder`):**
   1. **Huấn luyện theo cặp `(G_before, G_after)`:** Với mỗi hàm lỗi trong tập Train (`7,342` cặp hợp lệ), tạo đồ thị đối chiếu bản đã vá `G_after` (căn dòng bằng `difflib` kế thừa nguyên cạnh Joern của các dòng giữ nguyên + `CFG/DDG` cho các dòng mới vá) để làm **Hard-Negative** trực tiếp.
@@ -51,7 +51,7 @@ Official BigVul (MSR_data_cleaned.csv — 188,636 C/C++ functions: func_before +
 │   └── SETUP_AND_RUN.md                        # Hướng dẫn cài Java 21 + Joern CLI và chạy local
 ├── backbone/
 │   ├── train_bigvul_joern_rgcn_pairwise.py     # Script huấn luyện & đánh giá Pairwise R-GCN (v5.7)
-│   ├── bigvul_joern_v57_pairwise_readable.ipynb# Notebook sạch chia cell rõ ràng (KHÔNG base64)
+│   ├── bigvul_joern_v57_pairwise_readable.ipynb# Notebook mã nguồn tường minh theo từng cell (không mã hóa base64)
 │   └── kernel-metadata.json                    # Cấu hình chạy Kaggle GPU T4 x2
 ├── results_v57_pairwise_rgcn/
 │   ├── audit_report.json                       # Báo cáo kiểm toán chất lượng đồ thị Joern
@@ -70,28 +70,28 @@ Tất cả đánh giá trên cùng **21,081 hàm Test (`1,166` lỗi, 5.53% vul,
 | Chỉ số (Test Set `func_before`) | **Pairwise R-GCN (`v5.7` — nhánh này)** | Standard R-GCN (`v5.6a v3`) | R-GATv2 (`v5.6c`) | GGNN (`v5.6d`) |
 |---|---:|---:|---:|---:|
 | **Best Epoch** | **39** | 22 | 14 | 20 |
-| **Test ROC-AUC** | **`84.37%`** *(cao nhất!)* | 83.89% | 82.74% | 81.93% |
+| **Test ROC-AUC** | **`84.37%`** *(cao nhất)* | 83.89% | 82.74% | 81.93% |
 | **Test PR-AUC** *(random = 5.53%)* | 34.42% *(6.2×)* | **39.86%** *(7.2×)* | 36.35% *(6.6×)* | 35.13% *(6.4×)* |
 | **Test F1 @ 0.5** | 36.73% | **42.93%** | 39.16% | 40.12% |
 | **Test Precision @ 0.5** | 32.41% | **49.33%** | 41.09% | 38.59% |
-| **Test Recall @ 0.5** | **`42.37%`** *(cao nhất!)* | 37.99% | 37.39% | 41.77% |
+| **Test Recall @ 0.5** | **`42.37%`** *(cao nhất)* | 37.99% | 37.39% | 41.77% |
 | **Test Recall @ 5% FPR** | 41.94% | **48.03%** | 44.77% | 45.20% |
 | **Test MCC @ 0.5** | 0.328 | **0.404** | 0.358 | 0.365 |
 | **Test Balanced Acc @ 0.5** | 68.60% | 67.85% | 67.13% | **68.94%** |
-| **Test CE Loss** | **`0.2155`** *(thấp nhất!)* | 0.2351 | — | — |
+| **Test CE Loss** | **`0.2155`** *(thấp nhất)* | 0.2351 | — | — |
 
 ### Kết quả đánh giá cặp chính thức theo chuẩn PrimeVul (ICSE 2025) — `N = 1,117` cặp Test `(func_before, func_after)`
 
 | Chỉ số Pairwise *(Test Pairs)* | Giá trị (`v5.7`) | Ý nghĩa |
 |---|---:|---|
 | **P-C** *(Pair-Correct: `before=1, after=0`)* | **`42.17%`** | Đoán đúng đồng thời cả bản lỗi lẫn bản đã vá |
-| **P-V** *(Pair-Vulnerable: `before=1, after=1`)* | **`1.34%`** | Gần như triệt tiêu lỗi đoán nhầm cả 2 đều là lỗi |
+| **P-V** *(Pair-Vulnerable: `before=1, after=1`)* | **`1.34%`** | Tỷ lệ đoán nhầm cả hai hàm đều chứa lỗ hổng giảm xuống mức rất thấp |
 | **P-B** *(Pair-Benign: `before=0, after=0`)* | `56.04%` | Bỏ sót cả cặp |
-| **P-R** *(Pair-Reversed: `before=0, after=1`)* | `0.45%` | Đoán ngược (gần như bằng 0) |
+| **P-R** *(Pair-Reversed: `before=0, after=1`)* | `0.45%` | Đoán ngược (rất thấp) |
 | **Mean Prob Gap `P(before) − P(after)`** | **`+0.4093`** | Tách biệt mạnh xác suất giữa hàm lỗi và chính bản vá của nó |
 
 **Nhận xét đánh đổi (Trade-off) so với `v5.6a v3`:**
-- Việc bổ sung **Pairwise Contrastive Loss + Header-Masked Readout** giúp **Test ROC-AUC đạt kỷ lục mới `84.37%`**, **Recall tăng lên `42.37%` (`+4.38%`)**, **Test Loss giảm còn `0.2155`** và gần như xóa sổ lỗi `P-V` (`1.34%`).
+- Việc bổ sung **Pairwise Contrastive Loss + Header-Masked Readout** giúp **Test ROC-AUC đạt `84.37%` (cao nhất trong các phiên bản thử nghiệm)**, **Recall tăng lên `42.37%` (`+4.38%`)**, **Test Loss giảm còn `0.2155`** và giảm tỷ lệ lỗi `P-V` xuống mức rất thấp (`1.34%`).
 - Đổi lại, vì chặn mô hình sử dụng các tín hiệu ngữ cảnh dự án/tên hàm ở dòng 1, **Precision @ 0.5 và PR-AUC giảm** (`49.33% → 32.41%`, `39.86% → 34.42%`).
 
 ---
@@ -114,4 +114,4 @@ python backbone/train_bigvul_joern_rgcn_pairwise.py \
   --dropout 0.45 --lr 1.5e-4 --weight-decay 3e-3 --seed 1000
 ```
 
-Hoặc chạy trực tiếp notebook sạch **`backbone/bigvul_joern_v57_pairwise_readable.ipynb`** và sau đó chạy đánh giá 6 phương pháp GraphXAI bằng **`xai/run_6xai_v57.py`**.
+Hoặc chạy trực tiếp notebook mã nguồn tường minh **`backbone/bigvul_joern_v57_pairwise_readable.ipynb`** và sau đó chạy đánh giá 6 phương pháp GraphXAI bằng **`xai/run_6xai_v57.py`**.
